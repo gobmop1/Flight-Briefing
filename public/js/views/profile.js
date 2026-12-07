@@ -82,6 +82,7 @@
       <section class="small muted stack-s"><h3 style="color:var(--ink)">About the data</h3>
         <p>Observations, forecasts, SIGMETs, G-AIRMETs and pilot reports: NOAA Aviation Weather Center. NOTAMs: FAA NOTAM API, where configured. Winds aloft: Open-Meteo numerical model data (guidance only). Airport reference: OurAirports. Airspace: openAIP, where configured. Sun times are computed.</p>
         <p>Clearway is a briefing and situational awareness aid. It does not plan routes, fuel, weight and balance or performance, and does not replace official aviation information or your judgement as pilot in command.</p>
+        ${CW.MODE === 'live' ? '<p><a href="/privacy" target="_blank" rel="noopener">Privacy policy</a> · <a href="/delete-account" target="_blank" rel="noopener">Deleting your account</a></p>' : ''}
         ${CW.MODE === 'preview' ? '<p><b>Preview mode:</b> not connected to data sources; all briefing content is illustrative sample data.</p>' : ''}
       </section></div>`;
 

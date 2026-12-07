@@ -1,7 +1,7 @@
 // Offline shell: cache the app's own files. Briefing data is cached separately by the app (marked as cached when shown).
-const CACHE = 'clearway-shell-v2';
+const CACHE = 'clearway-shell-v3';
 const SHELL = ['/', '/index.html', '/css/app.css', '/js/util.js', '/js/i18n.js', '/js/decode.js', '/js/briefing.js', '/js/api.js', '/js/sample.js',
-  '/js/views/common.js', '/js/views/auth.js', '/js/views/home.js', '/js/views/create.js', '/js/views/briefing.js', '/js/views/assistant.js', '/js/views/history.js', '/js/views/profile.js', '/js/app.js', '/icons/icon.svg', '/manifest.webmanifest'];
+  '/js/views/common.js', '/js/views/auth.js', '/js/views/home.js', '/js/views/create.js', '/js/views/briefing.js', '/js/views/assistant.js', '/js/views/history.js', '/js/views/profile.js', '/js/app.js', '/icons/icon.svg', '/icons/icon-192.png', '/manifest.webmanifest'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {

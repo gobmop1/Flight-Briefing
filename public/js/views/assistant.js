@@ -64,8 +64,9 @@
     </div>`;
 
     const chat = U.$('#chat', main);
-    const bubble = (m) => m.role === 'user' ? `<div class="msg-u">${esc(m.content)}</div>`
-      : `<div class="msg-a"><div class="ai-label">${U.icon('sparkle')}AI interpretation${m.at ? ` · ${esc(U.fmtT(m.at))}` : ''}</div><div class="ai-body">${m.error ? `<p style="color:var(--red)">${esc(m.content)}</p>` : md(m.content) || '<p class="typing"></p>'}${m.notice ? `<p class="tiny muted">${esc(m.notice)}</p>` : ''}</div></div>`;
+    const bubble = (m, i) => m.role === 'user' ? `<div class="msg-u">${esc(m.content)}</div>`
+      : `<div class="msg-a"><div class="ai-label">${U.icon('sparkle')}AI interpretation${m.at ? ` · ${esc(U.fmtT(m.at))}` : ''}</div><div class="ai-body">${m.error ? `<p style="color:var(--red)">${esc(m.content)}</p>` : md(m.content) || '<p class="typing"></p>'}${m.notice ? `<p class="tiny muted">${esc(m.notice)}</p>` : ''}</div>${!m.error && m.content && m !== pending ? `<div class="ai-foot"><button class="linkbtn tiny" data-report="${i}">${m.reported ? 'Reported' : 'Report this answer'}</button></div>` : ''}</div>`;
+    let pending = null;
     const draw = () => { chat.innerHTML = msgs.map(bubble).join(''); U.$('#sugg', main).hidden = msgs.length > 0; };
     draw();
 
@@ -75,6 +76,7 @@
       msgs.push({ role: 'user', content: q });
       const ans = { role: 'assistant', content: '', at: Date.now() };
       msgs.push(ans);
+      pending = ans;
       draw();
       chat.lastElementChild.scrollIntoView({ block: 'end' });
       ctrl = new AbortController();
@@ -93,9 +95,23 @@
         else { ans.content = e.message; ans.error = true; }
       }
       ctrl = null;
+      pending = null;
       U.$('#stop', main).hidden = true;
       U.store.set(key, msgs.slice(-30));
       draw();
+    };
+
+    // Lets pilots flag wrong, unsafe or offensive AI answers for review by the operator.
+    const report = async (i) => {
+      const ans = msgs[i];
+      if (!ans || ans.reported) return;
+      const q = [...msgs.slice(0, i)].reverse().find((m) => m.role === 'user');
+      const reason = await ui.confirm({ title: 'Report this answer', text: 'Tell us what is wrong, for example incorrect, misleading, unsafe or offensive. Your question and this answer are sent to the operator of this service for review.', ok: 'Send report', input: { label: 'What is wrong?', value: '' } });
+      if (reason == null) return;
+      try {
+        await CW.api.reportAnswer({ question: q?.content || '', answer: ans.content, reason: reason.trim(), briefingId: briefing?.id || null });
+        ans.reported = true; U.store.set(key, msgs.slice(-30)); draw(); U.toast(CW.MODE === 'preview' ? 'Report saved on this device (preview mode).' : 'Thanks. The report was sent.');
+      } catch (x) { U.toast(x.message || 'Could not send the report'); }
     };
 
     U.$('#comp', main).onsubmit = (e) => { e.preventDefault(); const q = U.$('#q', main); send(q.value); q.value = ''; q.style.height = ''; };
@@ -105,6 +121,8 @@
     main.onclick = (e) => {
       const s = e.target.closest('[data-q]');
       if (s) send(s.dataset.q);
+      const rep = e.target.closest('[data-report]');
+      if (rep) { report(+rep.dataset.report); return; }
       if (e.target.closest('#clear')) { msgs = []; U.store.del(key); draw(); e.target.remove(); }
     };
     U.$('#as-ctx', main).onchange = (e) => { location.hash = '#assistant-' + (e.target.value || 'none'); };

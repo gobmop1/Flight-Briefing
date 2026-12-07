@@ -78,6 +78,12 @@ test('accounts, briefings, push subscriptions and account deletion', async () =>
   assert.equal((await a('POST', '/api/push/subscribe', { subscription: { ...fcm, endpoint: 'http://fcm.googleapis.com/x' } })).status, 400);
   assert.equal((await a('POST', '/api/push/subscribe', { subscription: fcm })).status, 200);
 
+  // reporting an AI answer
+  assert.equal((await a('POST', '/api/assistant/report', { answer: '' })).status, 400);
+  const rep = await a('POST', '/api/assistant/report', { question: 'Is it VFR?', answer: 'Yes.', reason: 'Wrong' });
+  assert.equal(rep.status, 200);
+  assert.ok(rep.body.id > 0);
+
   // deleting the account needs the password and removes everything
   assert.equal((await a('DELETE', '/api/me', { password: 'nope nope nope' })).status, 401);
   assert.equal((await a('DELETE', '/api/me', { password: PW })).status, 200);
@@ -103,4 +109,20 @@ test('password reset by email', async () => {
   assert.equal((await c('POST', '/api/auth/reset', { token, password: 'new password 456' })).status, 400, 'a reset link works once');
   assert.equal((await a('GET', '/api/me')).status, 401, 'old sessions are signed out');
   assert.equal((await client()('POST', '/api/auth/login', { email: 'reset@example.com', password: 'new password 123' })).status, 200);
+});
+
+test('public pages for app stores', async () => {
+  const get = (p) => fetch(`http://localhost:${PORT}${p}`);
+  const priv = await get('/privacy');
+  assert.equal(priv.status, 200);
+  const text = await priv.text();
+  assert.match(text, /Privacy policy/);
+  assert.match(text, /Server setup incomplete/, 'warns when operator details are missing');
+  const del = await (await get('/delete-account')).text();
+  assert.match(del, /Profile<\/b>, then <b>Delete account/);
+  assert.match(del, /https:\/\/clearway\.test\/#forgot/);
+  assert.equal((await get('/.well-known/assetlinks.json')).status, 404, 'not served until configured');
+  const man = await (await get('/manifest.webmanifest')).json();
+  assert.ok(man.icons.some((i) => i.purpose === 'maskable' && i.type === 'image/png'));
+  assert.equal((await get('/icons/icon-512.png')).headers.get('content-type'), 'image/png');
 });

@@ -14,6 +14,7 @@ import { streamAnswer, assistantConfigured } from './assistant.js';
 import { sendMail, resetEmail, mailConfigured } from './mail.js';
 import { initPush, pushConfigured, publicKey, checkSubscription, pushToUser } from './push.js';
 import { startWatcher } from './watcher.js';
+import { privacyPage, deletePage, assetLinks } from './pages.js';
 
 const PORT = Number(process.env.PORT || 8080);
 const PUBLIC = path.resolve('public');
@@ -257,9 +258,31 @@ route('POST', '/api/assistant', async (req, res, { user }) => {
   res.end();
 }, { authed: true });
 
+// Pilots can report AI answers that are wrong, unsafe or offensive (required by app store AI-content policies).
+route('POST', '/api/assistant/report', async (req, res, { user }) => {
+  if (auth.rateLimited('report:' + user.id, 20, 3600e3)) return fail(res, 429, 'Too many reports in the last hour. Try again later.');
+  const b = await body(req);
+  const clip = (v, n) => String(v || '').slice(0, n);
+  const r = { question: clip(b.question, 4000), answer: clip(b.answer, 20000), reason: clip(b.reason, 1000), briefingId: clip(b.briefingId, 64) || null };
+  if (!r.answer) return fail(res, 400, 'Nothing to report.');
+  const id = db.reports.add(user.id, r);
+  if (process.env.CONTACT_EMAIL) {
+    sendMail({ to: process.env.CONTACT_EMAIL, subject: `Clearway: assistant answer reported (#${id})`, text: `Report #${id} from user ${user.id}\n\nReason: ${r.reason || '(none given)'}\n\nQuestion:\n${r.question}\n\nAnswer:\n${r.answer}` })
+      .catch((err) => console.error('[mail] could not send report email:', err.message));
+  } else console.log(`[assistant] answer reported (#${id}). Set CONTACT_EMAIL to receive reports by email.`);
+  send(res, 200, { ok: true, id });
+}, { authed: true });
+
 // ---------- static ----------
 const CSP = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
 function serveStatic(req, res, url) {
+  const html = (h) => { res.writeHead(200, { 'Content-Type': TYPES['.html'], 'Cache-Control': 'no-cache', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'", 'X-Content-Type-Options': 'nosniff' }); res.end(h); };
+  if (url.pathname === '/privacy' || url.pathname === '/privacy.html') return html(privacyPage());
+  if (url.pathname === '/delete-account') return html(deletePage());
+  if (url.pathname === '/.well-known/assetlinks.json') {
+    const links = assetLinks();
+    return links ? send(res, 200, links, { 'Cache-Control': 'public, max-age=3600' }) : fail(res, 404, 'Not configured');
+  }
   if (url.pathname === '/config.js') {
     res.writeHead(200, { 'Content-Type': TYPES['.js'], 'Cache-Control': 'no-store' });
     return res.end(`window.CW_CONFIG = ${JSON.stringify({ mode: 'live' })};`);

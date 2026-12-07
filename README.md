@@ -50,6 +50,12 @@ Pilots turn on push notifications per device under Profile, Notifications. Every
 
 Data lives in one SQLite file (`DB_FILE`, default `data/clearway.db`). Deleting an account removes its sessions, briefings and push subscriptions with it. A `data/db.json` from earlier versions is imported automatically on first start and renamed to `db.json.imported`. Back up the database file (with its `-wal` file) to keep accounts and briefings.
 
+## Publishing
+
+- Google Play: step-by-step in [docs/google-play.md](docs/google-play.md). Listing text and graphics are in `store/`.
+- The server serves `/privacy`, `/delete-account` and, once configured, `/.well-known/assetlinks.json`.
+- `node scripts/store-assets.cjs [previewUrl]` regenerates the PNG icons, feature graphic and phone screenshots (needs Playwright).
+
 ## Known limitations
 
 - Without `SMTP_URL`, password-reset links are only written to the server log.

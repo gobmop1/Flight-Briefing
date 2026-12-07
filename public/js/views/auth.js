@@ -36,7 +36,7 @@
         <label class="field"><span>Password</span><input class="input" id="password" type="password" autocomplete="new-password" minlength="10" required><span class="hint">At least 10 characters.</span></label>
         <p class="err" hidden></p>
         <button class="btn primary block" type="submit" data-label="Create account">Create account</button>
-        <p class="tiny muted">Clearway is a briefing and situational awareness aid. It does not replace official aviation information or your judgement as pilot in command.</p>
+        <p class="tiny muted">Clearway is a briefing and situational awareness aid. It does not replace official aviation information or your judgement as pilot in command.${CW.MODE === 'live' ? ' By creating an account you agree to the <a href="/privacy" target="_blank" rel="noopener">privacy policy</a>.' : ''}</p>
         <div class="divider">Already have an account?</div>
         <a class="btn block" href="#login">Sign in</a>
       </form>`);

@@ -46,6 +46,7 @@
     pushSubscribe(subscription) { return this.req('POST', '/api/push/subscribe', { subscription }); },
     pushUnsubscribe(endpoint) { return this.req('POST', '/api/push/unsubscribe', { endpoint }); },
     pushTest() { return this.req('POST', '/api/push/test'); },
+    reportAnswer(r) { return this.req('POST', '/api/assistant/report', r); },
     forgot(email) { return this.req('POST', '/api/auth/forgot', { email }); },
     async reset(token, password) { return (await this.req('POST', '/api/auth/reset', { token, password })).user; },
     async updateMe(patch) { return (await this.req('PATCH', '/api/me', patch)).user; },
@@ -127,6 +128,7 @@
       return pub(u);
     },
     async logout() { U.store.del('p.session'); },
+    async reportAnswer(r) { const all = U.store.get('p.reports', []); all.push({ ...r, at: new Date().toISOString() }); U.store.set('p.reports', all.slice(-50)); },
     async forgot(email) {
       await wait(300);
       const u = Object.values(users()).find((x) => x.email === String(email || '').trim().toLowerCase());

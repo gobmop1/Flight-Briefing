@@ -28,6 +28,9 @@ sql.exec(`
     doc TEXT NOT NULL, created_at INTEGER NOT NULL);
   CREATE INDEX IF NOT EXISTS push_user ON push_subs(user_id);
   CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS reports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL, doc TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS watch_state (
     briefing_id TEXT PRIMARY KEY REFERENCES briefings(id) ON DELETE CASCADE, doc TEXT NOT NULL);
 `);
@@ -59,6 +62,8 @@ const st = {
   pDelUser: q('DELETE FROM push_subs WHERE user_id = ? AND endpoint = ?'),
   pUser: q('SELECT doc FROM push_subs WHERE user_id = ?'),
   pUsers: q('SELECT DISTINCT user_id AS userId FROM push_subs'),
+  rAdd: q('INSERT INTO reports (user_id, created_at, doc) VALUES (?, ?, ?)'),
+  rList: q('SELECT id, user_id AS userId, created_at AS createdAt, doc FROM reports ORDER BY id DESC LIMIT ?'),
   wGet: q('SELECT doc FROM watch_state WHERE briefing_id = ?'),
   wPut: q('INSERT OR REPLACE INTO watch_state (briefing_id, doc) VALUES (?, ?)'),
   kvGet: q('SELECT value FROM kv WHERE key = ?'),
@@ -110,6 +115,10 @@ export const db = {
     removeForUser: (userId, endpoint) => st.pDelUser.run(userId, endpoint),
     forUser: (userId) => st.pUser.all(userId).map((r) => parse(r.doc)),
     userIds: () => st.pUsers.all().map((r) => r.userId),
+  },
+  reports: {
+    add: (userId, doc) => Number(st.rAdd.run(userId, new Date().toISOString(), JSON.stringify(doc)).lastInsertRowid),
+    list: (limit = 100) => st.rList.all(limit).map((r) => ({ ...parse(r.doc), id: r.id, userId: r.userId, createdAt: r.createdAt })),
   },
   watch: {
     get: (id) => parse(st.wGet.get(id)?.doc),
