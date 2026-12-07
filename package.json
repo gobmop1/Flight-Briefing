@@ -1,0 +1,20 @@
+{
+  "name": "clearway",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Clearway: a flight briefing app for pilots (weather, NOTAMs, airport and airspace information).",
+  "type": "module",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "airports": "node scripts/fetch-airports.js",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "nodemailer": "^10.6.4",
+    "web-push": "^4.0.0"
+  }
+}
